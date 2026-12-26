@@ -443,8 +443,8 @@ function answered(good,answerHtml){
  fit();
  if(good&&streak%10===0)tenInARow();
 }
-/* from 20:30 until morning, every question ends with a bedtime reminder */
-function isLate(){const d=new Date(),m=d.getHours()*60+d.getMinutes();if(bedtimeOff())return false;return m>=20*60+30||m<5*60}
+/* from 19:30 until morning, every question ends with a bedtime reminder */
+function isLate(){const d=new Date(),m=d.getHours()*60+d.getMinutes();if(bedtimeOff())return false;return m>=19*60+30||m<5*60}
 /* parents can switch the reminder off, for tonight or for good */
 function bedtimeOff(){try{const v=localStorage.getItem('bedoff');return v==='always'||Date.now()<+v}catch(e){return false}}
 function setBedtime(v){try{v?localStorage.setItem('bedoff',v):localStorage.removeItem('bedoff')}catch(e){}}
@@ -459,7 +459,7 @@ function parents(){
   e.preventDefault();
   if(+o.querySelector('#code').value!==result){o.remove();return}
   const box=o.firstElementChild;
-  box.innerHTML=`${ic('L_key')}<h2>תזכורת השינה</h2><p>${bedtimeOff()?'כבויה כרגע':'פועלת מהשעה 20:30'}</p>
+  box.innerHTML=`${ic('L_key')}<h2>תזכורת השינה</h2><p>${bedtimeOff()?'כבויה כרגע':'פועלת מהשעה 19:30'}</p>
   <button class="big" data-v="tonight">לכבות להלילה</button><button class="more" data-v="always">לכבות תמיד</button><button class="more" data-v="on">להפעיל</button>`;
   box.querySelectorAll('[data-v]').forEach(c=>c.onclick=()=>{const v=c.dataset.v;setBedtime(v==='on'?'':v==='always'?'always':String(nextMorning()));o.remove()});
  };
