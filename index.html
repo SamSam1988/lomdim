@@ -158,6 +158,79 @@ body.miss .feedback.bad{background:var(--card);border:6px solid #d60f0f}
 .dots{display:flex;gap:10px}
 .dots i{width:26px;height:26px;border-radius:50%;border:3px solid #c99200}
 .dots i.on{background:#ffc531}
+
+/* everything on one phone screen */
+body{font-size:16px}
+#app{padding-block:8px 8px}
+header{margin-bottom:6px;justify-content:flex-start}
+.pill{padding:6px 14px;font-size:16px}
+.pill svg{width:22px;height:22px}
+h1{font-size:22px;margin:2px 0}
+h2{font-size:22px;margin:4px 0}
+.parade .fig{height:58px}
+.greet{margin:6px 0 9px;padding:8px;font-size:clamp(28px,8.5vw,38px)}
+.tracks{gap:9px;margin-top:6px}
+.track{padding:8px 14px;border-radius:20px;border-bottom-width:6px}
+.track>svg{width:46px;height:46px}
+.track b{font-size:21px}
+.track span{font-size:14px}
+.safebtn{margin-top:12px;padding:8px;font-size:21px;border-radius:20px}
+.safebtn svg{width:42px;height:42px}
+.reset{margin-top:14px}
+.bar{height:10px}
+.count{font-size:13px;margin:2px 0}
+.card{padding:8px;margin-block:4px;border-radius:20px}
+.card .pics{min-height:0}
+.pics svg{width:70px;height:62px}
+.pics img{width:92px;height:62px}
+.pics .fig{width:90px;height:76px}
+.word{font-size:32px;margin:0 0 4px}
+.speak button{padding:6px 16px;font-size:17px}
+.speak svg{width:22px;height:22px}
+.opts{gap:7px}
+.opt{min-height:50px;padding:5px;font-size:20px;gap:1px;border-radius:16px}
+.opt svg{width:40px;height:40px}
+.opt .num{font-size:28px}
+body.miss .opt{border-width:4px}
+body.miss .opt.wrong::after,body.miss .opt.right::after{font-size:20px}
+.sum{font-size:38px}
+.hintbtn{margin:4px auto;padding:4px 18px;font-size:18px}
+.pad{margin:6px auto;gap:6px}
+.pad button{min-height:48px;font-size:26px}
+#app.done .card .pics,#app.done .speak{display:none}
+.feedback{margin-top:6px;padding:8px;gap:3px;border-radius:18px}
+.feedback>b,.feedback.bad>b{font-size:26px}
+.feedback strong{font-size:22px}
+.feedback .fig.prize{width:120px;height:100px}
+.card-prize{padding:3px 16px;border-width:5px}
+.got{font-size:22px}
+.dots i{width:20px;height:20px}
+.big{font-size:20px;padding:8px 24px}
+.vault{gap:8px}
+.slot{padding:4px}
+.slot img{height:76px}
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.big:disabled{opacity:.35;cursor:default}
+.sheet>div{max-height:100%}
+.hint{gap:6px!important}
+.hint .big{margin-top:4px}
+#gate{display:flex;gap:10px;justify-content:center}
+#code{width:110px;font-size:28px;text-align:center;border:3px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
+.milestone{justify-content:safe center}
+.medal{width:min(130px,36vw)}
+.medal b{font-size:36px}
+.milestone h2{font-size:34px}
+.milestone p{font-size:21px}
+.choose{display:flex;gap:14px;justify-content:center}
+.choose button{width:140px;border:6px solid #ffc531;border-radius:24px;background:#fff;color:#23305a;padding:8px;font-size:20px;font-weight:700}
+.choose img{display:block;width:100%;height:110px;object-fit:contain}
+.sheet .hint .rows{width:100%;margin:2px 0}
+.sheet .hint .rows svg{width:100%;height:auto}
+.sheet .hint .group svg{width:20px;height:20px}
+.sheet .hint .groups{margin:0}
+.sheet .hint{max-height:none}
+.sheet .hint .rows{grid-template-columns:repeat(10,minmax(0,18px));justify-content:center;gap:2px}
+.sheet .hint .plus{font-size:24px;line-height:1}
 </style>
 </head>
 <body>
@@ -203,11 +276,8 @@ const ic=(n,cls)=>`<svg class="${cls||''}" viewBox="0 0 32 32" aria-hidden="true
 const rnd=n=>Math.floor(Math.random()*n);
 const pick=a=>a[rnd(a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
-let score={cap:0,math:0,eng:0};
-try{Object.assign(score,JSON.parse(localStorage.getItem('stars')||'{}'))}catch(e){}
 const fig=(cls)=>`<img class="fig ${cls||''}" alt="" src="${pick(FIGS)}">`;
 const figs=n=>shuffle(FIGS).slice(0,n).map(src=>`<img class="fig" alt="" src="${src}">`).join('');
-/* a Pokemon is the prize for a right answer; all come up before any repeats */
 /* every catch is random, so the same one can come again; the safe counts them */
 let safe={};
 try{safe=JSON.parse(localStorage.getItem('safe')||'{}')}catch(e){}
@@ -216,25 +286,33 @@ function prize(){
  try{localStorage.setItem('safe',JSON.stringify(safe))}catch(e){}
  return p;
 }
-/* a Pokemon for every 3 right answers in a row, counted across all tracks */
+/* right answers in a row, counted across all tracks: every 3 wins a Pokemon, every 10 a choice */
 let streak=0;
 try{streak=+localStorage.getItem('streak')||0}catch(e){}
-function countStreak(good){
- streak=good?streak+1:0;
- const full=streak===3;if(full)streak=0;
- try{localStorage.setItem('streak',streak)}catch(e){}
- return full;
-}
+const saveStreak=()=>{try{localStorage.setItem('streak',streak)}catch(e){}};
+const saveSafe=()=>{try{localStorage.setItem('safe',JSON.stringify(safe))}catch(e){}};
 const caught=()=>Object.values(safe).reduce((a,b)=>a+b,0);
-function openSafe(){
+/* shrink a screen that is taller than the phone, so nothing needs scrolling */
+function fitBox(el){
+ el.style.zoom='';
+ const h=el.scrollHeight,room=window.innerHeight-(el===app?4:36);
+ if(h>room)el.style.zoom=Math.max(.5,room/h);
+}
+const fit=()=>fitBox(app);
+window.addEventListener('resize',()=>{if(document.getElementById('home')||app.querySelector('.tracks'))fit()});
+/* the collection scrolls with two big buttons */
+let page=0;
+function openSafe(){page=0;showSafe()}
+function showSafe(){
  session=null;
  const mine=PRIZES.filter(p=>safe[p.name]);
- shell(`<h2>הכספת שלי</h2><p class="sub">${mine.length?`${caught()} פוקימונים, ${mine.length} שונים`:'הכספת עוד ריקה. עונים נכון שלוש פעמים ברצף ותופסים פוקימון!'}</p>
- <div class="vault">${mine.map(p=>`<div class="slot">${safe[p.name]>1?`<b dir="ltr">×${safe[p.name]}</b>`:''}<img alt="" src="${p.src}"><span>${p.name}</span></div>`).join('')}</div>`);
+ const per=3*Math.max(2,Math.floor((window.innerHeight-230)/128)),pages=Math.max(1,Math.ceil(mine.length/per));
+ page=Math.min(page,pages-1);
+ shell(`<h2>אוסף הפוקימונים שלי</h2><p class="sub">${mine.length?`${caught()} פוקימונים, ${mine.length} שונים`:'האוסף עוד ריק. עונים נכון שלוש פעמים ברצף ותופסים פוקימון!'}</p>
+ <div class="vault">${mine.slice(page*per,(page+1)*per).map(p=>`<div class="slot">${safe[p.name]>1?`<b dir="ltr">×${safe[p.name]}</b>`:''}<img alt="" src="${p.src}"><span>${p.name}</span></div>`).join('')}</div>
+ ${pages>1?`<div class="pager"><button class="big" id="up" ${page?'':'disabled'}>▲ למעלה</button><span dir="ltr">${page+1} / ${pages}</span><button class="big" id="down" ${page<pages-1?'':'disabled'}>▼ למטה</button></div>`:''}`);
+ if(pages>1){document.getElementById('up').onclick=()=>{page--;showSafe()};document.getElementById('down').onclick=()=>{page++;showSafe()}}
 }
-const save=()=>{try{localStorage.setItem('stars',JSON.stringify(score))}catch(e){}};
-const total=()=>score.cap+score.math+score.eng;
-
 let ac;
 function tone(good){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
  (good?[523,659,784,1047]:[300,220]).forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.25)})}catch(e){}}
@@ -254,44 +332,47 @@ function burst(){
  for(let i=0;i<22;i++){const d=document.createElement('i'),t=i/22*6.283,r=60+rnd(70);d.className='spark';
   d.style.cssText=`left:${x}vw;top:${y}vh;background:${colour};--x:${Math.cos(t)*r}px;--y:${Math.sin(t)*r}px`;document.body.appendChild(d);setTimeout(()=>d.remove(),1200)}
 }
-function milestone(n){
- const o=document.createElement('div');o.className='milestone';o.setAttribute('role','dialog');
- o.innerHTML=`<div class="medal">${ic('glowing-star')}<b>${n}</b></div><h2>וואו נריה!</h2><p>הגעת ל־${n} כוכבים!</p><div class="gang">${figs(3)}</div><button class="big">ממשיכים</button>`;
+function tenInARow(){
+ const two=shuffle(PRIZES).slice(0,2),o=document.createElement('div');o.className='milestone';o.setAttribute('role','dialog');
+ o.innerHTML=`<div class="medal">${ic('glowing-star')}<b>${streak}</b></div><h2>כל הכבוד נריה!</h2><p>${streak} תשובות נכונות ברצף!<br>בחר פוקימון אחד:</p>
+ <div class="choose">${two.map((p,i)=>`<button data-i="${i}"><img alt="" src="${p.src}"><span>${p.name}</span></button>`).join('')}</div>`;
  document.body.appendChild(o);fanfare();
  let k=0;const timer=setInterval(()=>{burst();if(++k%3===0)confetti();if(k>14)clearInterval(timer)},280);
- o.querySelector('button').onclick=()=>{clearInterval(timer);o.remove()};
+ o.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const p=two[b.dataset.i];safe[p.name]=(safe[p.name]||0)+1;saveSafe();clearInterval(timer);o.remove()});
+ fitBox(o.firstElementChild.parentElement);
 }
 function confetti(){const c=['#ff5d73','#ffc531','#2ec46d','#4aa8ff','#a06bff'];for(let i=0;i<50;i++){const d=document.createElement('div');d.className='confetti';d.style.left=rnd(100)+'vw';d.style.background=pick(c);d.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}}
 
 let session=null;
 function shell(inner){
- document.body.classList.remove('miss');
- app.innerHTML=`<header><button class="pill" id="home">${ic('house')} למסך הראשי</button><div class="pill">${ic('star')} <span id="total">${total()}</span></div></header>${inner}`;
+ document.body.classList.remove('miss');app.classList.remove('done');
+ app.innerHTML=`<header><button class="pill" id="home">${ic('house')} למסך הראשי</button></header>${inner}`;
  document.getElementById('home').onclick=home;
  window.scrollTo(0,0);
+ fit();
 }
 function home(){
  session=null;if(window.speechSynthesis)speechSynthesis.cancel();document.body.classList.remove('miss');
  app.innerHTML=`<div class="parade">${figs(5)}</div>
  <div class="greet">${greeting()}</div>
- <h1>לומדים בכיף!</h1><p class="sub">${ic('star','mini')}יש לך ${total()} כוכבים</p>
+ <h1>לומדים בכיף!</h1>
  <div class="tracks">
- <button class="track" style="--c:var(--cap)" id="t-cap">${ic('globe-showing-europe-africa')}<div><b>ערי בירה בעולם</b><span>${COUNTRIES.length} מדינות, ${COUNTRIES.length*2} שאלות · ${score.cap} כוכבים</span></div></button>
- <button class="track" style="--c:var(--math)" id="t-math">${ic('abacus')}<div><b>חשבון</b><span>חיבור, חיסור, כפל וחילוק · ${score.math} כוכבים</span></div></button>
- <button class="track" style="--c:var(--eng)" id="t-eng">${ic('input-latin-letters')}<div><b>אנגלית</b><span>שומעים מילה ובוחרים תמונה · ${score.eng} כוכבים</span></div></button>
+ <button class="track" style="--c:var(--cap)" id="t-cap">${ic('globe-showing-europe-africa')}<div><b>ערי בירה בעולם</b><span>${COUNTRIES.length} מדינות, ${COUNTRIES.length*2} שאלות</span></div></button>
+ <button class="track" style="--c:var(--math)" id="t-math">${ic('abacus')}<div><b>חשבון</b><span>חיבור, חיסור, כפל וחילוק</span></div></button>
+ <button class="track" style="--c:var(--eng)" id="t-eng">${ic('input-latin-letters')}<div><b>אנגלית</b><span>שומעים מילה ובוחרים תמונה</span></div></button>
  </div>
- <button class="safebtn" id="safe">${ic('L_safe')}<span>הכספת שלי<small>${caught()} פוקימונים</small></span></button>
- <div class="reset"><button id="reset">איפוס כל הנקודות</button> <button id="parents" aria-label="כניסת הורים">${ic('L_key')}</button></div>`;
+ <button class="safebtn" id="safe">${ic('L_safe')}<span>אוסף הפוקימונים שלי<small>${caught()} פוקימונים</small></span></button>
+ <div class="reset"><button id="reset">מחיקת כל הפוקימונים</button> <button id="parents" aria-label="כניסת הורים">${ic('L_key')}</button></div>`;
  document.getElementById('parents').onclick=parents;
  document.getElementById('safe').onclick=openSafe;
  const reset=document.getElementById('reset');
  reset.onclick=()=>{
-  if(!reset.dataset.sure){reset.dataset.sure=1;reset.textContent='בטוח? לחצו שוב לאיפוס';setTimeout(()=>{if(reset.isConnected){delete reset.dataset.sure;reset.textContent='איפוס כל הנקודות'}},4000);return}
-  score={cap:0,math:0,eng:0};save();streak=0;try{localStorage.removeItem('streak')}catch(e){}home();
+  if(!reset.dataset.sure){reset.dataset.sure=1;reset.textContent='בטוח? לחצו שוב למחיקה';setTimeout(()=>{if(reset.isConnected){delete reset.dataset.sure;reset.textContent='מחיקת כל הפוקימונים'}},4000);return}
+  safe={};saveSafe();streak=0;saveStreak();home();
  };
- app.querySelector('.sub svg').setAttribute('style','width:22px;height:22px;vertical-align:-4px;margin-left:4px');
  document.getElementById('t-cap').onclick=()=>start('cap',capDeck(),capQuestion);
  document.getElementById('t-math').onclick=startMath;
+ app.classList.remove('done');fit();
  document.getElementById('t-eng').onclick=()=>{
   /* iPhones only allow delayed speech once a tap has started it */
   if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(' '));
@@ -335,29 +416,32 @@ function next(){
  const s=session;
  if(s.endless&&s.i>=s.deck.length)s.deck.push(s.endless());
  if(s.i>=s.deck.length)return finish();
- s.done=false;s.render(s.deck[s.i]);
+ s.done=false;s.render(s.deck[s.i]);fit();
 }
-const progress=()=>session.endless?`<div class="count">שאלה ${session.i+1} · ענית נכון על ${session.right}</div>`:`<div class="bar"><i style="width:${session.i/session.deck.length*100}%"></i></div><div class="count">שאלה ${session.i+1} מתוך ${session.deck.length}</div>`;
+const progress=()=>session.endless?`<div class="count">שאלה ${session.i+1}</div>`:`<div class="bar"><i style="width:${session.i/session.deck.length*100}%"></i></div><div class="count">שאלה ${session.i+1} מתוך ${session.deck.length}</div>`;
 function answered(good,answerHtml){
  const s=session;s.done=true;
- if(good){s.right++;score[s.track]++;save();confetti()}
+ if(good){s.right++;confetti()}
  else if(s.track!=='math')document.body.classList.add('miss');
  tone(good);
- document.getElementById('total').textContent=total();
- const won=countStreak(good)&&prize();
+ streak=good?streak+1:0;saveStreak();
+ let won=null;
+ if(streak&&streak%3===0){won=pick(PRIZES);safe[won.name]=(safe[won.name]||0)+1;saveSafe()}
+ const left=3-streak%3;
  const f=document.createElement('div');f.className='feedback '+(good?'good':'bad');
- f.innerHTML=(good?`${won?`<div class="card-prize"><img class="fig hop prize" alt="" src="${won.src}"></div>`:''}<b>${pick(['כל הכבוד!','מעולה!','אלוף!','יפה מאוד!','וואו!'])}</b>${won
-   ?`<div class="got">שלוש ברצף! תפסת את ${won.name}!</div>${safe[won.name]>1?`<div>עכשיו יש לך ${safe[won.name]} כאלה</div>`:''}<div>וגם כוכב</div>`
-   :`<div>נכון! קיבלת כוכב</div><div class="dots" dir="rtl">${[1,2,3].map(n=>`<i class="${n<=streak?'on':''}"></i>`).join('')}</div><div>${streak===2?'עוד תשובה נכונה אחת':'עוד '+(3-streak)+' תשובות נכונות'} ברצף ותופסים פוקימון!</div>`}`
-   :`<b>✕ לא נכון</b><div>התשובה הנכונה: <strong>${answerHtml}</strong></div><div>בפעם הבאה תצליח!</div>`)
+ f.innerHTML=(good?(won
+   ?`<div class="card-prize"><img class="fig hop prize" alt="" src="${won.src}"></div><div class="got">תפסת את ${won.name}!</div>${safe[won.name]>1?`<div>עכשיו יש לך ${safe[won.name]} כאלה</div>`:''}`
+   :`<b>${pick(['נכון!','מעולה!','אלוף!','יפה מאוד!','וואו!'])}</b><div class="dots" dir="rtl">${[1,2,3].map(n=>`<i class="${n<=streak%3?'on':''}"></i>`).join('')}</div><div>${left===1?'עוד תשובה נכונה אחת':'עוד '+left+' תשובות נכונות'} ברצף ותופסים פוקימון!</div>`)
+   :`<b>✕ לא נכון</b><div>התשובה הנכונה: <strong>${answerHtml}</strong></div>`)
    +`<button class="big" id="next">${!s.endless&&s.i+1>=s.deck.length?'לסיכום':'לשאלה הבאה'}</button>`;
+ app.classList.add('done');
  app.appendChild(f);
  document.getElementById('next').onclick=()=>{
   const go=()=>{s.i++;next()};
   if(isLate())bedtime(go);else go();
  };
- f.scrollIntoView({behavior:'smooth',block:'nearest'});
- if(good&&total()%10===0)milestone(total());
+ fit();
+ if(good&&streak%10===0)tenInARow();
 }
 /* from 20:30 until morning, every question ends with a bedtime reminder */
 function isLate(){const d=new Date(),m=d.getHours()*60+d.getMinutes();if(bedtimeOff())return false;return m>=20*60+30||m<5*60}
@@ -365,20 +449,20 @@ function isLate(){const d=new Date(),m=d.getHours()*60+d.getMinutes();if(bedtime
 function bedtimeOff(){try{const v=localStorage.getItem('bedoff');return v==='always'||Date.now()<+v}catch(e){return false}}
 function setBedtime(v){try{v?localStorage.setItem('bedoff',v):localStorage.removeItem('bedoff')}catch(e){}}
 const nextMorning=()=>{const d=new Date();if(d.getHours()>=5)d.setDate(d.getDate()+1);d.setHours(5,0,0,0);return d.getTime()};
-const HARD=[['reluctant','unwilling','eager','careless','generous'],['meticulous','very careful','very noisy','very lazy','very large'],['ubiquitous','found everywhere','very rare','hidden underground','easily broken'],['frugal','careful with money','full of fruit','easily angered','very wealthy'],['ephemeral','lasting a very short time','lasting forever','extremely heavy','hard to see'],['candid','honest and direct','sweet and sticky','shy and quiet','secretly planned'],['obsolete','out of date','brand new','completely round','badly behaved'],['benevolent','kind and generous','cruel','confused','sleepy']];
+const GROWN=[['√144',12],['√196',14],['√225',15],['√169',13],['17 × 6',102],['13 × 14',182],['12 × 15',180],['25% × 360',90]];
 function parents(){
- const [word,...meanings]=pick(HARD),o=document.createElement('div');o.className='sheet';o.setAttribute('role','dialog');
- o.innerHTML=`<div>${ic('L_key')}<h2>כניסת הורים</h2><p dir="ltr">What does <b>${word}</b> mean?</p><div class="answers" dir="ltr"></div><button class="more" id="close">סגירה</button></div>`;
+ const [sum,result]=pick(GROWN),o=document.createElement('div');o.className='sheet';o.setAttribute('role','dialog');
+ o.innerHTML=`<div>${ic('L_key')}<h2>כניסת הורים</h2><div class="sum" dir="ltr">${sum} = ?</div><form id="gate"><input id="code" inputmode="numeric" autocomplete="off" dir="ltr" aria-label="תשובה"><button class="big">בדיקה</button></form><button class="more" id="close">סגירה</button></div>`;
  document.body.appendChild(o);
  o.querySelector('#close').onclick=()=>o.remove();
- shuffle(meanings).forEach(m=>{const b=document.createElement('button');b.className='more';b.textContent=m;
-  b.onclick=()=>{if(m!==meanings[0]){o.remove();return}
-   const box=o.firstElementChild;
-   box.innerHTML=`${ic('L_key')}<h2>תזכורת השינה</h2><p>${bedtimeOff()?'כבויה כרגע':'פועלת מהשעה 20:30'}</p>
-   <button class="big" data-v="tonight">לכבות להלילה</button><button class="more" data-v="always">לכבות תמיד</button><button class="more" data-v="on">להפעיל</button>`;
-   box.querySelectorAll('[data-v]').forEach(c=>c.onclick=()=>{const v=c.dataset.v;setBedtime(v==='on'?'':v==='always'?'always':String(nextMorning()));o.remove()});
-  };
-  o.querySelector('.answers').appendChild(b)});
+ o.querySelector('#gate').onsubmit=e=>{
+  e.preventDefault();
+  if(+o.querySelector('#code').value!==result){o.remove();return}
+  const box=o.firstElementChild;
+  box.innerHTML=`${ic('L_key')}<h2>תזכורת השינה</h2><p>${bedtimeOff()?'כבויה כרגע':'פועלת מהשעה 20:30'}</p>
+  <button class="big" data-v="tonight">לכבות להלילה</button><button class="more" data-v="always">לכבות תמיד</button><button class="more" data-v="on">להפעיל</button>`;
+  box.querySelectorAll('[data-v]').forEach(c=>c.onclick=()=>{const v=c.dataset.v;setBedtime(v==='on'?'':v==='always'?'always':String(nextMorning()));o.remove()});
+ };
 }
 function bedtime(oneMore){
  const o=document.createElement('div');o.className='sheet';o.setAttribute('role','dialog');
@@ -393,11 +477,10 @@ function bedtime(oneMore){
  };
 }
 function finish(){
- const s=session,p=s.right/s.deck.length,n=p>=.9?3:p>=.6?2:1;
- shell(`<div class="card"><h2>סיימת!</h2>${s.right?`<div class="gang">${figs(3)}</div>`:''}<div class="stars">${[1,2,3].map(i=>ic('star',i>n?'off':'')).join('')}</div>
- <h2>ענית נכון על ${s.right} מתוך ${s.deck.length}</h2><button class="big" id="again">עוד סיבוב</button></div>`);
+ const s=session;
+ shell(`<div class="card"><h2>סיימת!</h2><div class="gang">${figs(3)}</div><button class="big" id="again">עוד סיבוב</button></div>`);
  confetti();tone(true);
- document.getElementById('again').onclick=()=>s.track==='cap'?start('cap',capDeck(),capQuestion):start('eng',engDeck(),engQuestion);
+ document.getElementById('again').onclick=()=>{s.track==='cap'?start('cap',capDeck(),capQuestion):start('eng',engDeck(),engQuestion)};
 }
 function choices(items,correct,html,onPick){
  const box=document.createElement('div');box.className='opts';
@@ -482,11 +565,11 @@ function hintHtml(q){
 function mathQuestion(q){
  shell(progress()+`<div class="card"><div class="pics">${fig()}</div>
  <div class="sum" dir="ltr"><span>${q.a}</span><span>${OPS[q.op].s}</span><span>${q.b}</span><span>=</span><span class="ans" id="ans">?</span></div></div>
- <button class="hintbtn" id="hintbtn">${ic('light-bulb')} רמז</button><div class="hint" id="hint" hidden></div>
+ <button class="hintbtn" id="hintbtn">${ic('light-bulb')} רמז</button>
  <div class="pad" dir="ltr" id="pad">${[1,2,3,4,5,6,7,8,9,'⌫',0,'ok'].map(k=>`<button data-k="${k}" class="${k==='ok'?'ok':''}">${k==='ok'?'בדוק':k}</button>`).join('')}</div>`);
  let typed='';
  const press=k=>{
-  if(session.done)return;
+  if(session.done||document.querySelector('.sheet'))return;
   if(k==='ok'){if(!typed)return;const good=+typed===q.r;document.getElementById('pad').hidden=true;document.getElementById('hintbtn').hidden=true;
    document.getElementById('ans').style.color=good?'var(--go)':'var(--no)';answered(good,`<b dir="ltr">${q.r}</b>`);return}
   typed=k==='⌫'?typed.slice(0,-1):(typed+k).slice(0,3);
@@ -494,7 +577,12 @@ function mathQuestion(q){
  };
  session.press=press;
  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>press(b.dataset.k));
- document.getElementById('hintbtn').onclick=()=>{const h=document.getElementById('hint');h.innerHTML=hintHtml(q);h.hidden=false};
+ document.getElementById('hintbtn').onclick=()=>{
+  const o=document.createElement('div');o.className='sheet';o.setAttribute('role','dialog');
+  o.innerHTML=`<div class="hint"><div class="sum" dir="ltr">${q.a} ${OPS[q.op].s} ${q.b}</div>${hintHtml(q)}<button class="big">סגירה</button></div>`;
+  document.body.appendChild(o);o.querySelector('button').onclick=()=>o.remove();
+  fitBox(o.firstElementChild);
+ };
 }
 document.addEventListener('keydown',e=>{
  if(!session||session.track!=='math'||session.done||!session.press)return;
