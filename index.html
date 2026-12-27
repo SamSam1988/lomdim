@@ -317,9 +317,7 @@ body.miss .opt.right::after{color:#fff}
 .eggbar small{display:block;font:500 15px 'David Libre',serif;color:var(--soft)}
 .eggline{display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px}
 .eggline .egg{width:28px;height:34px}
-.hatch .egg{width:90px;height:112px}
 .egg.shaking{animation:shake .4s 4}
-.born img{display:block;width:150px;height:150px;object-fit:contain}
 .parade .fig{height:50px}
 .toggle[aria-pressed=true]{background:#ffc531;color:#23305a;border-color:#c99200}
 .sheet h2{font-size:20px}
@@ -375,6 +373,31 @@ body.miss #eggfab{filter:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes slide{to{transform:translateX(30%)}}
 @keyframes twinkle{from{opacity:.1;transform:scale(.5)}to{opacity:1;transform:scale(1.3)}}
+
+.hatch{overflow:hidden}
+.hatch .nest{position:relative;width:240px;height:298px;flex:none;margin-top:30px}
+.hatch .nest svg,.hatch .whole{position:absolute;inset:0;width:100%;height:100%}
+.hatch .half{visibility:hidden}
+.hatch .whole{transform-origin:50% 95%;animation:rock .7s ease-in-out infinite}
+.hatch.s1 .whole{animation:rock .28s linear infinite}
+.hatch.s2 .whole{display:none}
+.hatch.s2 .half{visibility:visible}
+.hatch.s2 .top{animation:lid 1.1s ease-out forwards}
+.hatch .glow{position:absolute;left:50%;top:48%;width:380px;height:380px;margin:-190px;border-radius:50%;background:radial-gradient(#fffbe0 10%,#ffd84d88 40%,transparent 70%);opacity:0;transition:opacity .6s}
+.hatch.s2 .glow{opacity:1}
+.hatch .born{position:absolute;left:35px;top:100px;width:170px;height:170px;opacity:0;transform:scale(.4);transition:transform 1.6s cubic-bezier(.3,1.5,.5,1),opacity .5s}
+.hatch .born img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 10px #fff)}
+.hatch.s3 .born{opacity:1;transform:translateY(-95px) scale(1.15)}
+.hatch .half{z-index:1}
+.hatch.s4 .born{z-index:2}
+.hatch .name,.hatch .big{visibility:hidden;position:relative;z-index:2}
+.hatch.s4 .name,.hatch.s4 .big{visibility:visible;animation:pop .5s ease}
+@keyframes rock{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes lid{to{transform:translate(-70px,-90px) rotate(-55deg);opacity:0}}
+@media (max-height:640px){.hatch .nest{transform:scale(.85);margin-block:0 -20px}}
+
+img.gold{border:5px solid;border-radius:18px;padding:4px}
+.hatch .born img.gold{filter:none}
 </style>
 </head>
 <body>
@@ -465,6 +488,9 @@ const store=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem
 let gold=load('gold',{});
 const saveGold=()=>store('gold',gold);
 const byName=()=>Object.fromEntries(PRIZES.map(p=>[p.name,p]));
+/* every newly given card has a 1 in 100 chance of being gold */
+const GOLD_CHANCE=.01;
+function giveCard(name){const g=Math.random()<GOLD_CHANCE;addCard(name,g);if(g)setTimeout(()=>chime([[1047,0,.15],[1319,.15,.15],[1568,.3,.15],[2093,.45,.4]],'triangle'),500);return g}
 function addCard(name,isGold){const box=isGold?gold:safe;box[name]=(box[name]||0)+1;isGold?saveGold():saveSafe();checkFeats()}
 /* ---------- moving the collection to another phone as a short code ----------
    letters A-Z and digits 2-7 only, so no app reformats it. Per Pokemon: gap from the previous one
@@ -728,16 +754,42 @@ function feedEgg(good){
  if(good){egg++;patches=Math.max(0,patches-1)}else if(egg>0){egg--;patches++}
  let born=null;
  if(egg>=HATCH){
-  const fresh=PRIZES.filter(p=>!safe[p.name]&&!gold[p.name]);
-  born=pick(fresh.length?fresh:PRIZES);addCard(born.name);egg=0;patches=0;
+  /* any Pokemon can come out, including one he already has */
+  born={...pick(PRIZES)};born.gold=giveCard(born.name);egg=0;patches=0;
  }
- store('egg',egg);store('patches',patches);renderEgg(true);return born;
+ store('egg',egg);store('patches',patches);
+ /* the corner egg stays fully cracked until the hatching has been watched */
+ if(born){eggBox.innerHTML=eggSvg(HATCH);eggBox.classList.add('wiggle')}else renderEgg(true);
+ return born;
 }
+/* the two halves of the shell, broken along the zigzag */
+const EDGE='0 63 9 66 18 59 26 68 34 58 42 67 51 57 59 68 67 58 75 67 83 58 91 66 100 63';
+const half=top=>`<svg class="half ${top?'top':'bottom'}" viewBox="0 0 100 124" aria-hidden="true"><defs><clipPath id="clip${top?'T':'B'}"><polygon points="${top?`0 0 100 0 ${EDGE.split(' ').reduce((a,v,k)=>(k%2?a[a.length-1].push(v):a.push([v]),a),[]).reverse().join(' ').replaceAll(',',' ')}`:`${EDGE} 100 124 0 124`}"/></clipPath></defs>
+ <g clip-path="url(#clip${top?'T':'B'})"><path d="M50 4C24 4 8 48 8 76c0 27 18 44 42 44s42-17 42-44C92 48 76 4 50 4z" fill="#fff6dc" stroke="#c99200" stroke-width="4"/>
+ <circle cx="34" cy="32" r="8" fill="#7ed957"/><circle cx="68" cy="96" r="11" fill="#7ed957"/><circle cx="27" cy="97" r="6" fill="#7ed957"/><circle cx="70" cy="34" r="5" fill="#7ed957"/></g>
+ <polyline points="${EDGE.split(' ').slice(2,-2).join(' ')}" fill="none" stroke="#5a3b12" stroke-width="3" stroke-linejoin="round"/></svg>`;
+let hatching=false;
+const cracking=(n,at)=>chime(Array.from({length:n},(_,i)=>[150+rnd(500),at+i*.09,.05]),'square');
+/* slow enough to follow: the egg shakes, cracks, breaks open, and only then the Pokemon climbs out */
 function hatched(p){
- const o=document.createElement('div');o.className='milestone hatch';o.setAttribute('role','dialog');
- o.innerHTML=`${eggSvg(HATCH,0,'shaking')}<h2>הביצה בקעה</h2><div class="card-prize born"><img alt="" src="${p.src}"></div><h2>${p.show}</h2><button class="big">לאוסף שלי</button>`;
- document.body.appendChild(o);confetti();tone(true);
- o.querySelector('button').onclick=()=>{flyToVault(snapshot(o.querySelector('.born img')));o.remove()};
+ hatching=true;
+ const begin=()=>{
+  /* let him see his last answer, and let any other celebration finish first */
+  if(document.querySelector('.milestone,.night'))return setTimeout(begin,500);
+  const o=document.createElement('div');o.className='milestone hatch';o.setAttribute('role','dialog');
+  o.innerHTML=`<h2 class="title">הביצה נסדקת...</h2>
+  <div class="nest"><div class="glow"></div><div class="born"><img class="${p.gold?'gold':''}" alt="" src="${p.src}"></div><div class="whole">${eggSvg(10)}</div>${half(false)}${half(true)}</div>
+  <h2 class="name">${p.show}${p.gold?'<br>קלף זהב':''}</h2><button class="big">לאוסף שלי</button>`;
+  document.body.appendChild(o);
+  const at=(ms,f)=>setTimeout(()=>{if(o.isConnected)f()},ms),stage=n=>o.classList.add('s'+n);
+  cracking(3,.2);
+  at(1500,()=>{stage(1);o.querySelector('.whole').innerHTML=eggSvg(15);cracking(6,0)});
+  at(3200,()=>{stage(2);cracking(12,0);chime([[90,0,.5]],'sawtooth')});
+  at(3900,()=>{stage(3);chime([[392,0,.2],[523,.25,.2],[659,.5,.2],[784,.75,.3]],'triangle')});
+  at(5600,()=>{stage(4);o.querySelector('.title').textContent='הביצה בקעה';confetti();tune('ceg-gegC---','square',.14);applause()});
+  o.querySelector('button').onclick=()=>{flyToVault(snapshot(o.querySelector('.born img')));o.remove();hatching=false;renderEgg();checkFeats(1500)};
+ };
+ setTimeout(begin,1200);
 }
 
 /* ---------- into the vault and back, without losing the question ---------- */
@@ -809,7 +861,7 @@ function checkFeats(wait){
   waiting.push(...newFeats());
   if(!waiting.length)return;
   /* wait for any other celebration, and never break into the good-night screen */
-  if(document.querySelector('.milestone,.night,.sheet.parent'))return checkFeats(700);
+  if(hatching||document.querySelector('.milestone,.night,.sheet.parent'))return checkFeats(700);
   party(...waiting.shift());
  },wait===undefined?2000:wait);
 }
@@ -934,7 +986,11 @@ function tenInARow(){
  o.innerHTML=`<div class="claps">${ic('clapping-hands')}${ic('clapping-hands')}${ic('clapping-hands')}</div><h2>כל הכבוד נריה!</h2><p>${streak} ברצף<br>בחר פוקימון:</p>
  <div class="choose">${two.map((p,i)=>`<button data-i="${i}"><img alt="" src="${p.src}"><span>${p.show}</span></button>`).join('')}</div>`;
  document.body.appendChild(o);applause();
- o.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{addCard(two[b.dataset.i].name);flyToVault(snapshot(b.querySelector('img')));o.remove()});
+ o.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const img=b.querySelector('img'),done=()=>{flyToVault(snapshot(img));o.remove()};
+  o.querySelectorAll('[data-i]').forEach(x=>x.disabled=true);
+  if(!giveCard(two[b.dataset.i].name))return done();
+  /* a gold one stays on screen long enough to be noticed */
+  b.classList.add('gold');o.querySelector('p').textContent='קיבלת קלף זהב';confetti();setTimeout(done,2600)});
 }
 function confetti(){const c=['#ff5d73','#ffc531','#2ec46d','#4aa8ff','#a06bff'];for(let i=0;i<50;i++){const d=document.createElement('div');d.className='confetti';d.style.left=rnd(100)+'vw';d.style.background=pick(c);d.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}}
 
@@ -1043,12 +1099,12 @@ function answered(good,answerHtml){
  const ready=good&&countForBonus();
  const born=feedEgg(good);
  let won=null;
- if(streak&&streak%3===0){won=pick(PRIZES);addCard(won.name);confetti()}
+ if(streak&&streak%3===0){won={...pick(PRIZES)};won.gold=giveCard(won.name);confetti()}
  const cheer=[5,7,15].includes(streak)||(streak>15&&streak%5===0&&streak%10!==0);
  const f=document.createElement('div');f.className='feedback '+(good?'good':'bad');
  f.innerHTML=(good?`<b>✓ נכון</b>`
    +(cheer?`<div class="cheer">יופי, ${streak} נכון ברצף</div>`:'')
-   +(won?`<div class="card-prize"><img class="fig hop prize" alt="" src="${won.src}"></div><div class="got">תפסת את ${won.show}</div>`
+   +(won?`<div class="card-prize"><img class="fig hop prize ${won.gold?'gold':''}" alt="" src="${won.src}"></div><div class="got">תפסת את ${won.show}${won.gold?' בקלף זהב':''}</div>`
      :`<div class="dots" dir="rtl">${[1,2,3].map(n=>`<i class="${n<=streak%3?'on':''}"></i>`).join('')}</div>`)
    +(ready?`<div class="ready">${ic('glowing-star')} שאלת בונוס מחכה במסך הראשי</div>`:'')
    :`<b>✕ לא נכון</b><div>התשובה: <strong>${answerHtml}</strong></div>`)
