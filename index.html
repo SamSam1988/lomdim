@@ -478,7 +478,7 @@ function showSafe(){
  shell(`<h2 class="pokemon-title">אוסף הפוקימונים שלי</h2><p class="sub">${mine.length?`${caught()} פוקימונים`:'3 תשובות נכונות ברצף = פוקימון'}</p>
  <button class="about" id="about">מה זה קלף זהב?</button>
  <div class="vault">${here.map((x,i)=>`<button class="slot ${x.g?'gold':''}" data-s="${i}" aria-label="${x.p.name}">${x.n>1?`<b dir="ltr">×${x.n}</b>`:''}<img alt="" src="${x.p.src}"></button>`).join('')}</div>
- ${pages>1?`<div class="pager"><button class="big" id="up" ${page?'':'disabled'}>▲ למעלה</button><span dir="ltr">${page+1} / ${pages}</span><button class="big" id="down" ${page<pages-1?'':'disabled'}>▼ למטה</button></div>`:''}`);
+ ${pages>1?`<div class="pager"><button class="big" id="up" ${page?'':'disabled'}>▲ למעלה</button><span dir="ltr">${page+1} / ${pages}</span><button class="big" id="down" ${page<pages-1?'':'disabled'}>▼ למטה</button></div>`:''}`,true);
  if(pages>1){document.getElementById('up').onclick=()=>{page--;showSafe()};document.getElementById('down').onclick=()=>{page++;showSafe()}}
  app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>zoomCard(here[b.dataset.s]));
  document.getElementById('about').onclick=()=>sheet(`<h2>קלף זהב</h2><p>יש לך 3 פוקימונים זהים? לוחצים עליו, ומחליפים את שלושתם בקלף זהב אחד.</p>`);
@@ -589,7 +589,18 @@ function tenInARow(){
 function confetti(){const c=['#ff5d73','#ffc531','#2ec46d','#4aa8ff','#a06bff'];for(let i=0;i<50;i++){const d=document.createElement('div');d.className='confetti';d.style.left=rnd(100)+'vw';d.style.background=pick(c);d.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}}
 
 let session=null;
-function shell(inner){
+/* the theme song belongs to the collection page and nowhere else */
+const song=new Audio('song.mp3');song.loop=true;song.preload='none';
+let inVault=false;
+const playSong=()=>{const p=song.play();if(p)p.catch(()=>{})};
+function vaultMusic(on){
+ if(on===inVault)return;inVault=on;
+ if(on){try{song.currentTime=0}catch(e){}playSong()}else song.pause();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)song.pause();else if(inVault)playSong()});
+window.addEventListener('pagehide',()=>song.pause());
+function shell(inner,vault){
+ vaultMusic(!!vault);
  document.body.classList.remove('miss');app.classList.remove('done');
  app.innerHTML=`<header><button class="pill" id="home">${ic('house')} בית</button></header>${inner}`;
  document.getElementById('home').onclick=home;
@@ -597,6 +608,7 @@ function shell(inner){
  fit();
 }
 function home(){
+ vaultMusic(false);
  session=null;if(window.speechSynthesis)speechSynthesis.cancel();document.body.classList.remove('miss');
  app.innerHTML=`<div class="parade">${figs(5)}</div>
  <div class="greet">${greeting()}</div>
