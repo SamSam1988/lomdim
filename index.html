@@ -306,6 +306,23 @@ body.miss .opt.right::after{color:#fff}
 
 .codebox{width:100%;font:15px/1.35 monospace;border:3px solid var(--line);border-radius:14px;padding:8px;background:var(--card);color:var(--ink);resize:none;word-break:break-all}
 .wa{display:inline-block;background:#25d366;color:#06351a;text-decoration:none;border-radius:18px}
+
+.opts>.opt:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 4px)}
+.vault{grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:5px}
+.vault .slot{aspect-ratio:1;min-width:0;display:flex;align-items:center;justify-content:center}
+.vault .slot img{width:100%;height:100%;min-height:0;object-fit:contain}
+
+.egg{width:34px;height:42px;flex:none}
+.eggbar{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px;background:var(--card);border-radius:16px;padding:4px 12px;font:700 18px 'Playpen Sans Hebrew','David Libre',serif}
+.eggbar small{display:block;font:500 15px 'David Libre',serif;color:var(--soft)}
+.eggline{display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px}
+.eggline .egg{width:28px;height:34px}
+.hatch .egg{width:90px;height:112px}
+.egg.shaking{animation:shake .4s 4}
+.born img{display:block;width:150px;height:150px;object-fit:contain}
+.parade .fig{height:50px}
+.toggle[aria-pressed=true]{background:#ffc531;color:#23305a;border-color:#c99200}
+.sheet h2{font-size:20px}
 </style>
 </head>
 <body>
@@ -524,12 +541,13 @@ function openSafe(){page=0;showSafe()}
 function showSafe(){
  session=null;
  const mine=[...PRIZES.filter(p=>gold[p.name]).map(p=>({p,g:true,n:gold[p.name]})),...PRIZES.filter(p=>safe[p.name]).map(p=>({p,g:false,n:safe[p.name]}))];
- const per=4*Math.max(3,Math.floor((window.innerHeight-250)/86)),pages=Math.max(1,Math.ceil(mine.length/per));
+ /* 4x4, then 5x5, then 6x6, then pages */
+ const cols=mine.length<=16?4:mine.length<=25?5:6,per=cols*cols,pages=Math.max(1,Math.ceil(mine.length/per));
  page=Math.max(0,Math.min(page,pages-1));
  const here=mine.slice(page*per,(page+1)*per);
  shell(`<h2 class="pokemon-title">אוסף הפוקימונים שלי</h2><p class="sub">${mine.length?`${caught()} פוקימונים`:'3 תשובות נכונות ברצף = פוקימון'}</p>
  <button class="about" id="about">מה זה קלף זהב?</button>
- <div class="vault">${here.map((x,i)=>`<button class="slot ${x.g?'gold':''}" data-s="${i}" aria-label="${x.p.name}">${x.n>1?`<b dir="ltr">×${x.n}</b>`:''}<img alt="" src="${x.p.src}"></button>`).join('')}</div>
+ <div class="vault" style="--cols:${cols}">${here.map((x,i)=>`<button class="slot ${x.g?'gold':''}" data-s="${i}" aria-label="${x.p.name}">${x.n>1?`<b dir="ltr">×${x.n}</b>`:''}<img alt="" src="${x.p.src}"></button>`).join('')}</div>
  ${pages>1?`<div class="pager"><button class="big" id="up" ${page?'':'disabled'}>▲ למעלה</button><span dir="ltr">${page+1} / ${pages}</span><button class="big" id="down" ${page<pages-1?'':'disabled'}>▼ למטה</button></div>`:''}`,true);
  if(pages>1){document.getElementById('up').onclick=()=>{page--;showSafe()};document.getElementById('down').onclick=()=>{page++;showSafe()}}
  app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>zoomCard(here[b.dataset.s]));
@@ -569,11 +587,17 @@ function settings(o){
  <div class="step" dir="ltr"><button data-t="-15" aria-label="מוקדם יותר">−</button><b>${clock(bedAt())}</b><button data-t="15" aria-label="מאוחר יותר">+</button></div>
  <p class="state">${off?'התזכורת כבויה':'התזכורת פועלת'}</p>
  <div class="row"><button class="more" data-v="tonight">לכבות להלילה</button><button class="more" data-v="always">לכבות תמיד</button><button class="more" data-v="on">להפעיל</button></div>
+ <h2>מספר התשובות לבחירה</h2>
+ <div class="step" dir="ltr"><button data-o="-1" aria-label="פחות תשובות">−</button><b id="nopts">${nOpts()}</b><button data-o="1" aria-label="יותר תשובות">+</button></div>
+ <h2>ביצת פוקימון</h2>
+ <div class="row"><button class="more toggle" id="eggtoggle" aria-pressed="${eggOn()}">${eggOn()?'פועלת. לחצו לכיבוי':'כבויה. לחצו להפעלה'}</button></div>
  <h2>העברה לטלפון אחר</h2>
  <div class="row"><button class="big" id="export">ייצוא</button><button class="big" id="import">ייבוא</button></div>
  <button class="more" data-close>סגירה</button>`;
  box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{store('bedat',Math.max(18*60,Math.min(23*60+45,bedAt()+ +b.dataset.t)));settings(o)});
  box.querySelectorAll('[data-v]').forEach(c=>c.onclick=()=>{const v=c.dataset.v;setBedtime(v==='on'?'':v==='always'?'always':String(nextMorning()));settings(o)});
+ box.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{store('nopts',Math.max(4,Math.min(8,nOpts()+ +b.dataset.o)));settings(o)});
+ box.querySelector('#eggtoggle').onclick=()=>{store('eggon',!eggOn());home();settings(o)};
  box.querySelector('#export').onclick=()=>exportScreen(o);
  box.querySelector('#import').onclick=()=>importScreen(o);
  box.querySelector('[data-close]').onclick=()=>{o.remove();home()};
@@ -586,6 +610,35 @@ function applause(){try{ac=ac||new (window.AudioContext||window.webkitAudioConte
  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);
  for(let k=0;k<70;k++){const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();src.buffer=buf;f.type='bandpass';f.frequency.value=900+rnd(900);g.gain.value=.35+Math.random()*.4;src.connect(f);f.connect(g);g.connect(ac.destination);src.start(ac.currentTime+.2+k*.032+Math.random()*.03)}
 }catch(e){}}
+
+/* ---------- the Pokemon egg: a crack per right answer, one closes per wrong answer ---------- */
+const HATCH=15;
+let egg=load('egg',0);
+/* off unless a parent turns it on */
+const eggOn=()=>load('eggon',false)===true;
+/* ten steps zigzag across the middle, then five branches */
+const CRACKS=['M9 66l9-7','M18 59l8 9','M26 68l8-10','M34 58l8 9','M42 67l9-10','M51 57l8 11','M59 68l8-10','M67 58l8 9','M75 67l8-9','M83 58l8 8','M26 68l-4 12','M42 67l3 14','M51 57l-3-14','M67 58l5-13','M59 68l5 14'];
+const eggSvg=(n,cls)=>`<svg class="egg ${cls||''}" viewBox="0 0 100 124" aria-hidden="true">
+ <path d="M50 4C24 4 8 48 8 76c0 27 18 44 42 44s42-17 42-44C92 48 76 4 50 4z" fill="#fff6dc" stroke="#c99200" stroke-width="4"/>
+ <circle cx="34" cy="36" r="8" fill="#7ed957"/><circle cx="68" cy="94" r="11" fill="#7ed957"/><circle cx="27" cy="95" r="6" fill="#7ed957"/><circle cx="70" cy="34" r="5" fill="#7ed957"/>
+ ${CRACKS.slice(0,n).map(d=>`<path d="${d}" fill="none" stroke="#5a3b12" stroke-width="3.5" stroke-linecap="round"/>`).join('')}</svg>`;
+/* returns the Pokemon that came out, if this answer hatched the egg */
+function feedEgg(good){
+ if(!eggOn())return null;
+ egg=good?egg+1:Math.max(0,egg-1);
+ let born=null;
+ if(egg>=HATCH){
+  const fresh=PRIZES.filter(p=>!safe[p.name]&&!gold[p.name]);
+  born=pick(fresh.length?fresh:PRIZES);addCard(born.name);egg=0;
+ }
+ store('egg',egg);return born;
+}
+function hatched(p){
+ const o=document.createElement('div');o.className='milestone hatch';o.setAttribute('role','dialog');
+ o.innerHTML=`${eggSvg(HATCH,'shaking')}<h2>הביצה בקעה</h2><div class="card-prize born"><img alt="" src="${p.src}"></div><h2>${p.show}</h2><button class="big">לאוסף שלי</button>`;
+ document.body.appendChild(o);confetti();tone(true);
+ o.querySelector('button').onclick=()=>o.remove();
+}
 const app=document.getElementById('app');
 const ic=(n,cls)=>`<svg class="${cls||''}" viewBox="0 0 32 32" aria-hidden="true">${ICONS[n]||LAND[n]}</svg>`;
 const rnd=n=>Math.floor(Math.random()*n);
@@ -668,6 +721,7 @@ function home(){
  </div>
  ${bonus>=NEED?`<button class="bonusbtn" id="bonus">${ic('glowing-star')} ${deal?'בחר את הקלפים':'שאלת בונוס'}</button>`
   :`<div class="bonusbar"><span>עוד <b>${NEED-bonus}</b> לשאלת בונוס</span><i><i style="width:${bonus/NEED*100}%"></i></i></div>`}
+ ${eggOn()?`<div class="eggbar">${eggSvg(egg)}<span>ביצת פוקימון<small>עוד ${HATCH-egg} תשובות נכונות</small></span></div>`:''}
  <button class="safebtn" id="safe">${ic('L_safe')}<span>אוסף הפוקימונים שלי<small>${caught()} פוקימונים</small></span></button>
  <div class="reset"><button id="reset">מחיקת כל הפוקימונים</button> <button id="parents" aria-label="כניסת הורים">${ic('L_key')}</button></div>`;
  document.getElementById('parents').onclick=parents;
@@ -677,7 +731,7 @@ function home(){
  const reset=document.getElementById('reset');
  reset.onclick=()=>{
   if(!reset.dataset.sure){reset.dataset.sure=1;reset.textContent='בטוח? לחצו שוב למחיקה';setTimeout(()=>{if(reset.isConnected){delete reset.dataset.sure;reset.textContent='מחיקת כל הפוקימונים'}},4000);return}
-  safe={};saveSafe();gold={};saveGold();streak=0;saveStreak();home();
+  safe={};saveSafe();gold={};saveGold();streak=0;saveStreak();egg=0;store('egg',0);home();
  };
  document.getElementById('t-cap').onclick=()=>start('cap',capDeck(),capQuestion);
  document.getElementById('t-math').onclick=startMath;
@@ -735,6 +789,7 @@ function answered(good,answerHtml){
  tone(good);
  streak=good?streak+1:0;saveStreak();
  const ready=good&&countForBonus();
+ const had=egg,born=feedEgg(good);
  let won=null;
  if(streak&&streak%3===0){won=pick(PRIZES);addCard(won.name);confetti()}
  const cheer=[5,7,15].includes(streak)||(streak>15&&streak%5===0&&streak%10!==0);
@@ -745,6 +800,7 @@ function answered(good,answerHtml){
      :`<div class="dots" dir="rtl">${[1,2,3].map(n=>`<i class="${n<=streak%3?'on':''}"></i>`).join('')}</div>`)
    +(ready?`<div class="ready">${ic('glowing-star')} שאלת בונוס מחכה במסך הראשי</div>`:'')
    :`<b>✕ לא נכון</b><div>התשובה: <strong>${answerHtml}</strong></div>`)
+   +(born||!eggOn()?'':good||had?`<div class="eggline">${eggSvg(egg)}<span>${good?`עוד ${HATCH-egg}`:'הביצה נסגרה קצת'}</span></div>`:'')
    +`<button class="big" id="next">${!s.endless&&s.i+1>=s.deck.length?'לסיכום':'הבא'}</button>`;
  app.classList.add('done');
  app.appendChild(f);
@@ -753,6 +809,8 @@ function answered(good,answerHtml){
   if(isLate())bedtime(go);else go();
  };
  fit();
+ /* the egg goes under the ten-in-a-row screen, so it shows once that one closes */
+ if(born)hatched(born);
  if(good&&streak%10===0)tenInARow();
 }
 /* from bedtime until morning, every question ends with a bedtime reminder */
@@ -791,11 +849,13 @@ function choices(items,correct,html,onPick){
 
 /* capitals */
 function capDeck(){return shuffle(COUNTRIES.flatMap(c=>[{c,dir:0},{c,dir:1}]))}
+/* how many answers to choose from; the parent can set 4 to 8 */
+const nOpts=()=>Math.max(4,Math.min(8,+load('nopts',6)||6));
 function capQuestion({c,dir}){
  const flag=`<img alt="" src="${FLAGS[c.code]}">`;
  shell(progress()+`<div class="card"><div class="pics" id="pics">${flag}${[].concat(c.pic).map(p=>ic(p)).join('')}</div>
  <h2 class="q">${dir?`<b>${c.city}</b> היא עיר הבירה של איזו מדינה?`:`מהי עיר הבירה של <b>${c.name}</b>?`}</h2></div>`);
- const opts=shuffle([c,...shuffle(COUNTRIES.filter(x=>x!==c)).slice(0,5)]);
+ const opts=shuffle([c,...shuffle(COUNTRIES.filter(x=>x!==c)).slice(0,nOpts()-1)]);
  choices(opts,c,x=>dir?x.name:x.city,good=>{
   answered(good,dir?c.name:c.city)});
 }
@@ -815,11 +875,11 @@ function engQuestion(w){
  document.getElementById('slow').onclick=()=>say(w.en,.35);
  const me=key(w);
  let others=WORDS.filter(x=>x.en!==w.en&&!(w.avoid||[]).includes(key(x)));
- if(others.length<5)others=WORDS.filter(x=>x.en!==w.en);
+ if(others.length<nOpts()-1)others=WORDS.filter(x=>x.en!==w.en);
  const tricky=shuffle(others.filter(x=>w.mix&&x.mix===w.mix));
  const same=shuffle(others.filter(x=>x.cat===w.cat&&!tricky.includes(x)));
  const rest=shuffle(others.filter(x=>x.cat!==w.cat&&!tricky.includes(x)));
- const wrong=[...tricky,...same,...rest].slice(0,5),right=byKey[me];
+ const wrong=[...tricky,...same,...rest].slice(0,nOpts()-1),right=byKey[me];
  choices(shuffle([right,...wrong]),right,x=>picture(x)+`<span>${x.he}</span>`,good=>{
   say(w.en);
   if(good){delete missed[me];saveMissed()}else retry(w,wrong.map(key));
