@@ -498,8 +498,8 @@ const store=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem
 let gold=load('gold',{});
 const saveGold=()=>store('gold',gold);
 const byName=()=>Object.fromEntries(PRIZES.map(p=>[p.name,p]));
-/* every newly given card has a 1 in 100 chance of being gold */
-const GOLD_CHANCE=.01;
+/* every newly given card has a 1 in 50 chance of being gold */
+const GOLD_CHANCE=.02;
 function giveCard(name){const g=Math.random()<GOLD_CHANCE;addCard(name,g);if(g)setTimeout(()=>chime([[1047,0,.15],[1319,.15,.15],[1568,.3,.15],[2093,.45,.4]],'triangle'),500);return g}
 function addCard(name,isGold){const box=isGold?gold:safe;box[name]=(box[name]||0)+1;isGold?saveGold():saveSafe();checkFeats()}
 /* ---------- moving the collection to another phone as a short code ----------
@@ -620,7 +620,7 @@ function bonusQuestion(){
  wirePad(v=>{
   s.done=true;const good=v===r;tone(good);
   document.getElementById('pad').hidden=true;document.getElementById('ans').style.color=good?'var(--go)':'var(--no)';
-  if(good){deal=Array.from({length:5},()=>({name:pick(PRIZES).name,gold:!rnd(5),open:false}));store('deal',deal)}
+  if(good){deal=Array.from({length:5},()=>({name:pick(PRIZES).name,gold:Math.random()<GOLD_CHANCE,open:false}));store('deal',deal)}
   const f=document.createElement('div');f.className='feedback '+(good?'good':'bad');
   f.innerHTML=good?`<b>✓ נכון</b><button class="big" id="next">לקלפים</button>`
    :`<b>✕ לא נכון</b><div>התשובה: <strong dir="ltr">${r}</strong></div><div>תקבל שאלת בונוס אחרת.</div><button class="big" id="next">עוד שאלה</button>`;
