@@ -404,6 +404,11 @@ img.gold{border:5px solid;border-radius:18px;padding:4px}
 /* a dark button, so the yellow bulb stands out */
 .speak #hint,.hintbtn{background:#4b2aa8;color:#fff;border:0;box-shadow:0 3px 0 #2c1670}
 .speak #hint svg,.hintbtn svg{filter:drop-shadow(0 0 5px #ffe566)}
+
+.sheet.parent{z-index:10}
+.night .big{max-width:320px}
+.nightkey{background:none;border:0;padding:8px;opacity:.55}
+.nightkey svg{width:30px;height:30px}
 </style>
 </head>
 <body>
@@ -477,14 +482,15 @@ HINTS.dragon="It can fly. It makes fire.";HINTS.king="He has a crown.";
 const hintFor=w=>w.en==='orange'&&w.cat!=='color'?HINTS['orange food']:HINTS[w.en];
 
 /* ---------- history questions for the parent gate ---------- */
-const HISTORY=[['באיזו שנה טבעה הטיטאניק?',1912],['באיזו שנה נוסד האו"ם?',1945],['באיזו שנה פרצה מלחמת העולם הראשונה?',1914],['באיזו שנה קרסה הבורסה בוול סטריט?',1929],['באיזו שנה ניתנה הצהרת בלפור?',1917],['באיזו שנה פרצה המהפכה הצרפתית?',1789],['באיזו שנה פרצה מלחמת יום הכיפורים?',1973],['באיזו שנה נחת האדם הראשון על הירח?',1969],['באיזו שנה הסתיימה מלחמת העולם השנייה?',1945],['באיזו שנה נפלה חומת ברלין?',1989],['באיזו שנה הייתה מלחמת ששת הימים?',1967]];
+const HISTORY=[['באיזו שנה טבעה הטיטאניק?',1912],['באיזו שנה נוסד האו"ם?',1945],['באיזו שנה פרצה מלחמת העולם הראשונה?',1914],['באיזו שנה קרסה הבורסה בוול סטריט?',1929],['באיזו שנה ניתנה הצהרת בלפור?',1917],['באיזו שנה פרצה המהפכה הצרפתית?',1789],['באיזו שנה פרצה מלחמת יום הכיפורים?',1973],['באיזו שנה נחת האדם הראשון על הירח?',1969],['באיזו שנה הסתיימה מלחמת העולם השנייה?',1945],['באיזו שנה נפלה חומת ברלין?',1989],['באיזו שנה הייתה מלחמת ששת הימים?',1967],
+ ['באיזו שנה נולדה אוריאן?',1991],['באיזו שנה נולד שמואל?',1988],['באיזו שנה אוריאן ושמואל התחתנו?',2017],['כמה חברי כנסת יש?',120]];
 
 /* ---------- number pad, shared by math and bonus ---------- */
 const padHtml=()=>`<div class="pad" dir="ltr" id="pad">${[1,2,3,4,5,6,7,8,9,'⌫',0,'ok'].map(k=>`<button data-k="${k}" class="${k==='ok'?'ok':''}">${k==='ok'?'בדוק':k}</button>`).join('')}</div>`;
 function wirePad(onOk){
  let typed='';const s=session;
  s.press=k=>{
-  if(s.done||document.querySelector('.sheet'))return;
+  if(s.done||document.querySelector('.sheet,.night'))return;
   if(k==='ok'){if(typed)onOk(+typed);return}
   typed=k==='⌫'?typed.slice(0,-1):(typed+k).slice(0,3);
   document.getElementById('ans').textContent=typed||'?';
@@ -616,16 +622,16 @@ function bonusQuestion(){
  const s=session;
  document.getElementById('say').onclick=()=>say(text,.75);
  document.getElementById('slow').onclick=()=>say(text,.5);
- setTimeout(()=>{if(session===s&&!s.done)say(text,.7)},1100);
+ setTimeout(()=>{if(session===s&&!s.done&&!document.querySelector('.night'))say(text,.7)},1100);
  wirePad(v=>{
-  s.done=true;const good=v===r;tone(good);
+  s.done=true;grace=false;const good=v===r;tone(good);
   document.getElementById('pad').hidden=true;document.getElementById('ans').style.color=good?'var(--go)':'var(--no)';
   if(good){deal=Array.from({length:5},()=>({name:pick(PRIZES).name,gold:Math.random()<GOLD_CHANCE,open:false}));store('deal',deal)}
   const f=document.createElement('div');f.className='feedback '+(good?'good':'bad');
   f.innerHTML=good?`<b>✓ נכון</b><button class="big" id="next">לקלפים</button>`
    :`<b>✕ לא נכון</b><div>התשובה: <strong dir="ltr">${r}</strong></div><div>תקבל שאלת בונוס אחרת.</div><button class="big" id="next">עוד שאלה</button>`;
   app.classList.add('done');app.appendChild(f);fit();
-  document.getElementById('next').onclick=()=>{const go=good?showDeal:bonusQuestion;if(isLate())bedtime(go);else go()};
+  document.getElementById('next').onclick=good?showDeal:bonusQuestion;
  });
  fit();
 }
@@ -689,14 +695,16 @@ const clock=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
 /* the name in the greetings; an empty box goes back to the default */
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const kid=()=>esc(String(load('kidname','')).trim()||'נריה');
-function parents(){
+function parents(){lock(settings)}
+/* one question only a grown-up (or a child who asks one) can answer */
+function lock(onOk){
  const [q,year]=pick(HISTORY);
- const o=sheet(`${ic('L_key')}<h2>כניסת הורים</h2><p>${q}</p><form id="gate"><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" dir="ltr" aria-label="שנה"><button class="big">בדיקה</button></form>`);
+ const o=sheet(`${ic('L_key')}<h2>כניסת הורים</h2><p>${q}</p><form id="gate"><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" dir="ltr" aria-label="תשובה"><button class="big">בדיקה</button></form>`);
  o.classList.add('parent');
  o.querySelector('#gate').onsubmit=e=>{
   e.preventDefault();
   if(+o.querySelector('#code').value!==year){o.remove();return}
-  settings(o);
+  onOk(o);
  };
 }
 function settings(o){
@@ -1049,6 +1057,7 @@ function shell(inner,vault){
  document.getElementById('home').onclick=home;
  window.scrollTo(0,0);
  fit();
+ curfew();
 }
 function home(){
  vaultMusic(false);held=null;vaultFab(false);renderEgg();
@@ -1077,7 +1086,7 @@ function home(){
  };
  document.getElementById('t-cap').onclick=()=>start('cap',capDeck(),capQuestion);
  document.getElementById('t-math').onclick=startMath;
- app.classList.remove('done');fit();
+ app.classList.remove('done');fit();curfew();
  document.getElementById('t-eng').onclick=()=>{
   /* iPhones only allow delayed speech once a tap has started it */
   if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(' '));
@@ -1125,7 +1134,7 @@ function next(){
 }
 const progress=()=>session.endless?`<div class="count">שאלה ${session.i+1}</div>`:`<div class="bar"><i style="width:${session.i/session.deck.length*100}%"></i></div><div class="count">שאלה <span dir="ltr">${session.i+1}/${session.deck.length}</span></div>`;
 function answered(good,answerHtml){
- const s=session;s.done=true;
+ const s=session;s.done=true;grace=false;
  if(good)s.right++;
  else if(s.track!=='math')document.body.classList.add('miss');
  tone(good);
@@ -1147,7 +1156,7 @@ function answered(good,answerHtml){
  app.appendChild(f);
  document.getElementById('next').onclick=()=>{
   const go=()=>{s.i++;next()};
-  if(isLate())bedtime(go);else go();
+  go();
  };
  fit();
  /* the egg goes under the ten-in-a-row screen, so it shows once that one closes */
@@ -1155,24 +1164,31 @@ function answered(good,answerHtml){
  if(born)hatched(born);
  if(good&&streak%10===0)tenInARow();
 }
-/* from bedtime until morning, every question ends with a bedtime reminder */
 function isLate(){const d=new Date(),m=d.getHours()*60+d.getMinutes();if(bedtimeOff())return false;return m>=bedAt()||m<5*60}
 /* parents can switch the reminder off, for tonight or for good */
 function bedtimeOff(){try{const v=localStorage.getItem('bedoff');return v==='always'||Date.now()<+v}catch(e){return false}}
 function setBedtime(v){try{v?localStorage.setItem('bedoff',v):localStorage.removeItem('bedoff')}catch(e){}}
 const nextMorning=()=>{const d=new Date();if(d.getHours()>=5)d.setDate(d.getDate()+1);d.setHours(5,0,0,0);return d.getTime()};
-function bedtime(oneMore){
- const o=document.createElement('div');o.className='sheet';o.setAttribute('role','dialog');
- o.innerHTML=`<div>${ic('sleeping-face')}<h2>כְּבָר מְאֻחָר, נֶרִיָּה</h2><p>אוּלַי כְּדַאי לָלֶכֶת לִישֹׁן?</p>
- <button class="big" id="sleep">בְּסֵדֶר</button><button class="more" id="more">אַבָּא אוֹ אִמָּא מַרְשִׁים עוֹד שְׁאֵלָה אַחַת</button></div>`;
+/* from bedtime until morning the app is simply asleep. A parent can let him have one more
+   question by answering a parent-lock question; the key opens the parent settings as usual */
+let grace=false;
+function curfew(){
+ const on=document.querySelector('.night');
+ if(!isLate()){if(on)on.remove();return}
+ /* the cards he pick after a right bonus answer are its prize, so they stay open */
+ if(on||grace||app.querySelector('.deal'))return;
+ if(window.speechSynthesis)speechSynthesis.cancel();vaultMusic(false);
+ const o=document.createElement('div'),name=kid()==='נריה'?'נֶרִיָּה':kid();o.className='night';o.setAttribute('role','dialog');
+ o.innerHTML=`<div class="skyline">${ic('crescent-moon','moon')}${ic('star')}${ic('star')}${ic('star')}</div>${ic('bed','bedpic')}<h2>לַיְלָה טוֹב, ${name}</h2><p>חֲלוֹמוֹת מְתוּקִים</p>
+ <button class="big" id="more">אַבָּא וְאִמָּא מַרְשִׁים עוֹד שְׁאֵלָה אַחַת</button><button class="nightkey" id="nightkey" aria-label="כניסת הורים">${ic('L_key')}</button>`;
  document.body.appendChild(o);
- o.querySelector('#more').onclick=()=>{o.remove();oneMore()};
- o.querySelector('#sleep').onclick=()=>{
-  session=null;if(window.speechSynthesis)speechSynthesis.cancel();
-  o.className='night';o.innerHTML=`<div class="skyline">${ic('crescent-moon','moon')}${ic('star')}${ic('star')}${ic('star')}</div>${ic('bed','bedpic')}<h2>לַיְלָה טוֹב, נֶרִיָּה</h2><p>חֲלוֹמוֹת מְתוּקִים</p>`;
-  app.innerHTML='';
- };
+ o.querySelector('#more').onclick=()=>lock(sheetEl=>{
+  sheetEl.remove();o.remove();grace=true;
+  const again=document.getElementById('say');if(again&&session&&!session.done)again.click();
+ });
+ o.querySelector('#nightkey').onclick=parents;
 }
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)curfew()});
 function finish(){
  const s=session;
  shell(`<div class="card"><h2>סיימת</h2><div class="gang">${figs(3)}</div><button class="big" id="again">עוד סיבוב</button></div>`);
@@ -1229,7 +1245,7 @@ function engQuestion(w){
   answered(good,w.he)});
  /* a short pause after the screen changes, so he notices the word being read */
  const asked=document.getElementById('say');
- setTimeout(()=>{if(asked.isConnected&&!session.done)say(w.en)},1100);
+ setTimeout(()=>{if(asked.isConnected&&!session.done&&!document.querySelector('.night'))say(w.en)},1100);
 }
 
 /* math */
