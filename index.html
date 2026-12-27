@@ -409,6 +409,7 @@ img.gold{border:5px solid;border-radius:18px;padding:4px}
 .night .big{max-width:320px}
 .nightkey{background:none;border:0;padding:8px;opacity:.55}
 .nightkey svg{width:30px;height:30px}
+body.onemore #home,body.onemore #back,body.onemore #tovault{visibility:hidden}
 </style>
 </head>
 <body>
@@ -624,7 +625,7 @@ function bonusQuestion(){
  document.getElementById('slow').onclick=()=>say(text,.5);
  setTimeout(()=>{if(session===s&&!s.done&&!document.querySelector('.night'))say(text,.7)},1100);
  wirePad(v=>{
-  s.done=true;grace=false;const good=v===r;tone(good);
+  s.done=true;const good=v===r;tone(good);
   document.getElementById('pad').hidden=true;document.getElementById('ans').style.color=good?'var(--go)':'var(--no)';
   if(good){deal=Array.from({length:5},()=>({name:pick(PRIZES).name,gold:Math.random()<GOLD_CHANCE,open:false}));store('deal',deal)}
   const f=document.createElement('div');f.className='feedback '+(good?'good':'bad');
@@ -697,9 +698,9 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const kid=()=>esc(String(load('kidname','')).trim()||'נריה');
 function parents(){lock(settings)}
 /* one question only a grown-up (or a child who asks one) can answer */
-function lock(onOk){
+function lock(onOk,title='כניסת הורים'){
  const [q,year]=pick(HISTORY);
- const o=sheet(`${ic('L_key')}<h2>כניסת הורים</h2><p>${q}</p><form id="gate"><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" dir="ltr" aria-label="תשובה"><button class="big">בדיקה</button></form>`);
+ const o=sheet(`${ic('L_key')}<h2>${title}</h2><p>${q}</p><form id="gate"><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" dir="ltr" aria-label="תשובה"><button class="big">בדיקה</button></form>`);
  o.classList.add('parent');
  o.querySelector('#gate').onsubmit=e=>{
   e.preventDefault();
@@ -1093,7 +1094,7 @@ function home(){
   start('eng',engDeck(),engQuestion);
  };
 }
-function start(track,deck,render,endless){session={track,deck,render,i:0,right:0,endless};next()}
+function start(track,deck,render,endless){if(TRACKS[track])store('last',track);session={track,deck,render,i:0,right:0,endless};next()}
 /* every word comes up once before any word repeats, also across visits */
 const key=w=>w.en+'|'+w.he,byKey=Object.fromEntries(WORDS.map(w=>[key(w),w]));
 let queue=[];
@@ -1134,7 +1135,9 @@ function next(){
 }
 const progress=()=>session.endless?`<div class="count">שאלה ${session.i+1}</div>`:`<div class="bar"><i style="width:${session.i/session.deck.length*100}%"></i></div><div class="count">שאלה <span dir="ltr">${session.i+1}/${session.deck.length}</span></div>`;
 function answered(good,answerHtml){
- const s=session;s.done=true;grace=false;
+ const s=session;s.done=true;
+ /* the one extra question is used up; if he does not press on, night falls by itself */
+ if(grace){grace='answered';setTimeout(()=>{if(grace==='answered'&&session===s){endGrace();curfew()}},20000)}
  if(good)s.right++;
  else if(s.track!=='math')document.body.classList.add('miss');
  tone(good);
@@ -1155,8 +1158,8 @@ function answered(good,answerHtml){
  app.classList.add('done');
  app.appendChild(f);
  document.getElementById('next').onclick=()=>{
-  const go=()=>{s.i++;next()};
-  go();
+  if(grace)endGrace();
+  s.i++;next();
  };
  fit();
  /* the egg goes under the ten-in-a-row screen, so it shows once that one closes */
@@ -1171,23 +1174,33 @@ function setBedtime(v){try{v?localStorage.setItem('bedoff',v):localStorage.remov
 const nextMorning=()=>{const d=new Date();if(d.getHours()>=5)d.setDate(d.getDate()+1);d.setHours(5,0,0,0);return d.getTime()};
 /* from bedtime until morning the app is simply asleep. A parent can let him have one more
    question by answering a parent-lock question; the key opens the parent settings as usual */
-let grace=false;
+/* grace: '' asleep, 'asking' the one allowed question is open, 'answered' he is looking at the result */
+let grace='';
+function endGrace(){grace='';document.body.classList.remove('onemore')}
 function curfew(){
  const on=document.querySelector('.night');
- if(!isLate()){if(on)on.remove();return}
- /* the cards he pick after a right bonus answer are its prize, so they stay open */
- if(on||grace||app.querySelector('.deal'))return;
+ if(!isLate()){if(on)on.remove();endGrace();return}
+ /* let a celebration finish; the cards after a right bonus answer are its prize */
+ if(on||grace||app.querySelector('.deal')||document.querySelector('.milestone'))return;
  if(window.speechSynthesis)speechSynthesis.cancel();vaultMusic(false);
  const o=document.createElement('div'),name=kid()==='נריה'?'נֶרִיָּה':kid();o.className='night';o.setAttribute('role','dialog');
  o.innerHTML=`<div class="skyline">${ic('crescent-moon','moon')}${ic('star')}${ic('star')}${ic('star')}</div>${ic('bed','bedpic')}<h2>לַיְלָה טוֹב, ${name}</h2><p>חֲלוֹמוֹת מְתוּקִים</p>
  <button class="big" id="more">אַבָּא וְאִמָּא מַרְשִׁים עוֹד שְׁאֵלָה אַחַת</button><button class="nightkey" id="nightkey" aria-label="כניסת הורים">${ic('L_key')}</button>`;
  document.body.appendChild(o);
- o.querySelector('#more').onclick=()=>lock(sheetEl=>{
-  sheetEl.remove();o.remove();grace=true;
-  const again=document.getElementById('say');if(again&&session&&!session.done)again.click();
- });
+ o.querySelector('#more').onclick=()=>lock(sheetEl=>{sheetEl.remove();o.remove();oneMore()},'שאלה לאבא ואמא');
  o.querySelector('#nightkey').onclick=parents;
 }
+/* exactly one question: no way home, to the collection or to the settings until it is night again */
+function oneMore(){
+ grace='asking';document.body.classList.add('onemore');
+ const s=session;
+ if(s&&TRACKS[s.track]&&!s.done){const again=document.getElementById('say');if(again)again.click();return}
+ const track=s&&TRACKS[s.track]?s.track:load('last','eng');
+ if(track==='math')startMath();else if(track==='cap')start('cap',capDeck(),capQuestion);
+ else{if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(' '));start('eng',engDeck(),engQuestion)}
+}
+/* the hour can arrive while a screen is just sitting there */
+setInterval(curfew,5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)curfew()});
 function finish(){
  const s=session;
